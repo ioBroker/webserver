@@ -363,7 +363,7 @@ on https).
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 3.5.1 (2026-12-23)
 - (@GermanBluefox) Fixed: the folders `oauth` and `oauth.clients` above the registered OAuth2 clients were never created, which the health check of admin reported. They are created with the first client, and at the start for clients that are registered already
 
 ### 3.5.0 (2026-11-13)
