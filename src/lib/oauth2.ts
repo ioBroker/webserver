@@ -572,11 +572,16 @@ export function createOAuth2Server(
 
     // The authorization code flow is opt-in: it opens a browser-facing login and, unless disabled,
     // an open registration endpoint, so no existing installation should get it by surprise.
-    const authCodeFlow = options.authorizationCode
+    const clientStore = options.authorizationCode
+        ? new OAuth2ClientStore(adapter, { maxClients: options.maxClients })
+        : null;
+    void clientStore?.repairFolders();
+
+    const authCodeFlow = clientStore
         ? new AuthorizationCodeFlow(adapter, {
               app: options.app,
               model,
-              clientStore: new OAuth2ClientStore(adapter, { maxClients: options.maxClients }),
+              clientStore,
               baseUrl: options.baseUrl,
               dynamicClientRegistration: options.dynamicClientRegistration,
               productName: options.productName,
