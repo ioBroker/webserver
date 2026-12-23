@@ -95,6 +95,21 @@ function checkRedirectUri(uri: string): string | null {
     return null;
 }
 
+/** Name of the folder with all registered clients, as shown in the object browser */
+const CLIENTS_FOLDER_NAME: ioBroker.StringOrTranslated = {
+    en: 'Registered OAuth clients',
+    de: 'Registrierte OAuth-Clients',
+    ru: 'Зарегистрированные клиенты OAuth',
+    pt: 'Clientes OAuth registados',
+    nl: 'Geregistreerde OAuth-clients',
+    fr: 'Clients OAuth enregistrés',
+    it: 'Client OAuth registrati',
+    es: 'Clientes OAuth registrados',
+    pl: 'Zarejestrowani klienci OAuth',
+    uk: 'Зареєстровані клієнти OAuth',
+    'zh-cn': '已注册的 OAuth 客户端',
+};
+
 /**
  * Persistent store for OAuth2 clients.
  *
@@ -148,6 +163,43 @@ export class OAuth2ClientStore {
 
         this.cache.set(clientId, client);
         return client;
+    }
+
+    /**
+     * Create the folders `<adapter.namespace>.oauth` and `<adapter.namespace>.oauth.clients` above the
+     * clients. Existing objects are left alone, e.g. those the adapter has in its `instanceObjects`.
+     *
+     * They only tidy up the object tree, so a failure is logged and never stops a registration.
+     */
+    private async createFolders(): Promise<void> {
+        try {
+            await this.adapter.setForeignObjectNotExistsAsync(`${this.adapter.namespace}.oauth`, {
+                type: 'folder',
+                common: { name: 'OAuth' },
+                native: {},
+            });
+            await this.adapter.setForeignObjectNotExistsAsync(this.folder, {
+                type: 'folder',
+                common: { name: CLIENTS_FOLDER_NAME },
+                native: {},
+            });
+        } catch (e) {
+            this.adapter.log.warn(`Cannot create the folders of the OAuth2 clients: ${(e as Error).message}`);
+        }
+    }
+
+    /**
+     * Add the missing folders above clients that were registered by version 3.5.0 or older. Without any
+     * client nothing is created, so an installation that does not use the flow gets no empty folders.
+     */
+    async repairFolders(): Promise<void> {
+        try {
+            if ((await this.list()).length) {
+                await this.createFolders();
+            }
+        } catch (e) {
+            this.adapter.log.warn(`Cannot check the folders of the OAuth2 clients: ${(e as Error).message}`);
+        }
     }
 
     /** List all stored clients, oldest registration first. */
@@ -242,6 +294,7 @@ export class OAuth2ClientStore {
             dynamic: options?.dynamic !== false,
         };
 
+        await this.createFolders();
         await this.adapter.setForeignObjectAsync(`${this.folder}.${client.client_id}`, {
             type: 'config',
             common: {

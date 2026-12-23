@@ -34,7 +34,7 @@ All source lives in `src/`, compiled output goes to `build/`. The public API is 
 
 - **Authorization Code Flow** (`src/lib/oauth2-authcode.ts`) — Browser-based authorization code flow with PKCE (S256 only), plus RFC 8414 discovery, RFC 7591 dynamic client registration and RFC 7009 revocation. Deliberately **not** built on `oauth2-server`: that package is at 3.1.1 and has no PKCE support, which MCP clients require. Token issuance still goes through `OAuth2Model.generateTokens()`, so the resulting tokens are indistinguishable from password-grant tokens apart from their client/resource binding. Renders its own dependency-free login and consent pages.
 
-- **Client Store** (`src/lib/oauth2-clients.ts`) — Persists registered OAuth2 clients as ioBroker objects under `<adapter.namespace>.oauth.clients.*` (sessions would expire). Validates redirect URIs: `https:` anywhere, `http:` only on loopback, private-use schemes for native apps.
+- **Client Store** (`src/lib/oauth2-clients.ts`) — Persists registered OAuth2 clients as ioBroker objects under `<adapter.namespace>.oauth.clients.*` (sessions would expire). Creates the folders `oauth` and `oauth.clients` above them with the first client; `repairFolders()` adds them at the start for clients of older versions. Validates redirect URIs: `https:` anywhere, `http:` only on loopback, private-use schemes for native apps.
 
 - **Security Checker** (`src/lib/securityChecker.ts`) — `checkPublicIP()` validates a server port is not publicly accessible by querying the host's public IP and attempting a connection.
 
