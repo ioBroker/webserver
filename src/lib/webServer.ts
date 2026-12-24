@@ -424,6 +424,9 @@ export class WebServer<Http2 extends boolean = true> {
         }
 
         const options: https.ServerOptions = {
+            // Node.js calls SNICallback only if the client sends SNI. Clients connecting by IP address do not,
+            // so they need key and cert here as the default context.
+            ...(customCertificates || {}),
             SNICallback: (serverName, callback) => {
                 // Find which context to use for this server
                 let context;
