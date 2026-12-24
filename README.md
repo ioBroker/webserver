@@ -363,7 +363,7 @@ on https).
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 3.5.2 (2026-12-24)
 - (@GermanBluefox) Fixed: clients that send no SNI (e.g. connecting by IP address) got a TLS handshake failure as soon as a certificate collection existed. They now get the self-signed or custom certificate (#18)
 
 ### 3.5.1 (2026-12-23)
