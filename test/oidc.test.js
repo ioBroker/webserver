@@ -556,6 +556,18 @@ describe('single sign-on with OpenID Connect', function () {
             await app.stop();
         });
 
+        it('preserves the requested page but drops stale login parameters', async () => {
+            linkedUsers['system.user.admin'] = USER_SUB;
+            const target = new URL('/login/index.html?ssoCode=old&id_token=old', app.base);
+            target.searchParams.set('href', '/vis-2/?a=1&b=2');
+            const res = await runFlow(`method=login&redirectUrl=${encodeURIComponent(target.href)}`);
+            const location = new URL(res.headers.get('location'));
+
+            assert.strictEqual(location.searchParams.get('href'), '/vis-2/?a=1&b=2');
+            assert.ok(!location.searchParams.has('id_token'));
+            assert.strictEqual((await exchange(location.searchParams.get('ssoCode'))).status, 200);
+        });
+
         it('puts no token into the URL after a login', async () => {
             linkedUsers['system.user.admin'] = USER_SUB;
 
@@ -591,11 +603,12 @@ describe('single sign-on with OpenID Connect', function () {
 
         it('hands out the ID token of a connected identity through the code', async () => {
             const res = await runFlow(
-                `method=register&user=admin&redirectUrl=${encodeURIComponent(app.base)}`,
+                `method=register&user=admin&redirectUrl=${encodeURIComponent(app.base + '/?href=%2F')}`,
                 'admin',
             );
             const location = new URL(res.headers.get('location'));
 
+            assert.strictEqual(location.searchParams.get('href'), '/');
             assert.strictEqual(linkedUsers['system.user.admin'], USER_SUB);
             assert.ok(!location.searchParams.has('id_token'), location.href);
 

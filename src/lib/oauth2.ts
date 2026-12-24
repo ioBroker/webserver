@@ -738,11 +738,15 @@ export function createOAuth2Server(
                     const responseToken = oauthTokenToResponse(oauthToken);
 
                     const redirectUrl = new URL(login.redirectUrl);
+                    const href = redirectUrl.searchParams.get('href');
                     redirectUrl.search = new URLSearchParams(
                         options.ssoHandoff === 'code'
                             ? { ssoCode: oidc.createHandoff(responseToken) }
                             : { ssoLoginResponse: JSON.stringify(responseToken) },
                     ).toString();
+                    if (href !== null) {
+                        redirectUrl.searchParams.set('href', href);
+                    }
 
                     // The same flags as for a password login, apart from `sameSite`: the browser comes
                     // back from the identity provider, and a `strict` cookie would not be sent along
@@ -780,11 +784,15 @@ export function createOAuth2Server(
             await adapter.extendForeignObjectAsync(`system.user.${login.user}`, userObj);
 
             const redirectUrl = new URL(login.redirectUrl);
+            const href = redirectUrl.searchParams.get('href');
             redirectUrl.search = new URLSearchParams(
                 options.ssoHandoff === 'code'
                     ? { ssoCode: oidc.createHandoff({ id_token: tokenData.id_token }) }
                     : { id_token: tokenData.id_token },
             ).toString();
+            if (href !== null) {
+                redirectUrl.searchParams.set('href', href);
+            }
             res.redirect(redirectUrl.toString());
         };
 
