@@ -363,7 +363,7 @@ on https).
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 3.6.0 (2026-12-27)
 
 - (@GermanBluefox) Sessions end when the user is disabled or deleted or gets a new password
 
