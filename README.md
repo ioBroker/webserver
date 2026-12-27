@@ -363,6 +363,10 @@ on https).
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (@GermanBluefox) Sessions end when the user is disabled or deleted or gets a new password
+
 ### 3.5.2 (2026-12-24)
 - (@GermanBluefox) Fixed: clients that send no SNI (e.g. connecting by IP address) got a TLS handshake failure as soon as a certificate collection existed. They now get the self-signed or custom certificate (#18)
 

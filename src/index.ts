@@ -18,6 +18,7 @@ export {
 } from './lib/usedResources';
 export * from './lib/certificateManager';
 export * from './lib/securityChecker';
+export { UserSessionCheck, getPasswordMark } from './lib/userSession';
 export { createOAuth2Server, type OidcConfig } from './lib/oauth2';
 export { type TokenBinding, type OAuth2Model } from './lib/oauth2-model';
 export {

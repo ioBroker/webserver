@@ -13,6 +13,7 @@ import {
 import type { NextFunction, Request, Response } from 'express';
 
 import { SecondFactor, shortUserName } from './totp';
+import { UserSessionCheck } from './userSession';
 
 /** Extra properties bound to a token beyond the user it belongs to. */
 export interface TokenBinding {
@@ -37,6 +38,8 @@ export class OAuth2Model implements RefreshTokenModel {
     private readonly preAuthorized = new Map<string, { user: string; expires: number }>();
     /** Two-factor authentication with an authenticator app */
     readonly secondFactor: SecondFactor;
+    /** Ends the sessions of disabled users and those from before a new password */
+    private readonly userSession: UserSessionCheck;
 
     /**
      * Create an OAuth2model
@@ -60,6 +63,7 @@ export class OAuth2Model implements RefreshTokenModel {
         this.refreshTokenLifetime = options?.refreshLifeTime || this.refreshTokenLifetime;
         this.noBasicAuth = options?.noBasicAuth || false;
         this.secondFactor = new SecondFactor(adapter);
+        this.userSession = new UserSessionCheck(adapter);
     }
 
     getAccessToken = async (bearerToken: string): Promise<Token | Falsey> => {
@@ -91,10 +95,28 @@ export class OAuth2Model implements RefreshTokenModel {
      * Read the stored record of an access token, including the client and resource it is bound to.
      * Resource servers use this to verify that a token was actually issued for them.
      *
+     * The token of a user who was disabled, deleted or got a new password since the login is not found.
+     *
      * @param bearerToken The access token to look up
      */
     getTokenInfo = async (bearerToken: string): Promise<ioBroker.Session | null> => {
-        return new Promise<ioBroker.Session | null>(resolve => this.adapter.getSession(`a:${bearerToken}`, resolve));
+        const token = await new Promise<ioBroker.Session | null>(resolve =>
+            this.adapter.getSession(`a:${bearerToken}`, resolve),
+        );
+        if (!token?.user) {
+            return null;
+        }
+        try {
+            if (await this.userSession.isValid(token.user, token.passwordMark)) {
+                return token;
+            }
+        } catch (e) {
+            // Without the user nobody can tell if the token is still valid
+            this.adapter.log.warn(`Cannot read the user "${token.user}" to check the access token: ${e as Error}`);
+            return null;
+        }
+        this.adapter.log.debug(`Access token of "${token.user}" refused: user disabled or password changed`);
+        return null;
     };
 
     /**
@@ -235,7 +257,14 @@ export class OAuth2Model implements RefreshTokenModel {
         const token = await new Promise<ioBroker.Session | null>(resolve =>
             this.adapter.getSession(`r:${bearerToken}`, resolve),
         );
-        if (!token) {
+        if (!token?.user) {
+            return null;
+        }
+        // An error of the database is thrown and becomes a server error: the client keeps its token and tries again
+        if (!(await this.userSession.isValid(token.user, token.passwordMark))) {
+            this.adapter.log.warn(
+                `The session of "${token.user}" is not renewed: the user was disabled or deleted, or got a new password`,
+            );
             return null;
         }
 
@@ -255,6 +284,8 @@ export class OAuth2Model implements RefreshTokenModel {
                 clientId: token.clientId,
                 aud: token.aud,
                 scope: token.scope,
+                // The mark that was just checked, so a password changed in between ends the new token too
+                passwordMark: token.passwordMark,
             },
         };
     };
@@ -437,6 +468,7 @@ export class OAuth2Model implements RefreshTokenModel {
             clientId: user.clientId,
             aud: user.aud,
             scope: user.scope,
+            passwordMark: user.passwordMark || (await this.userSession.getMark(user.id)),
         };
 
         await Promise.all([

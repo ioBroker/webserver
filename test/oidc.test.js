@@ -170,7 +170,7 @@ function createAdapter(linkedUsers, disabledUsers = []) {
         getForeignObjectAsync: async id =>
             id === 'system.group.administrator'
                 ? { _id: id, type: 'group', common: { name: 'Administrator', members: ADMINISTRATORS }, native: {} }
-                : { _id: id, type: 'user', common: { name: id.split('.').pop() }, native: {} },
+                : { _id: id, type: 'user', common: { name: id.split('.').pop(), enabled: true }, native: {} },
         extendForeignObjectAsync: async (id, obj) => {
             linkedUsers[id] = obj.common.externalAuthentication.oidc.sub;
         },
