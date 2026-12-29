@@ -1,4 +1,4 @@
-import type OAuth2Server from 'oauth2-server';
+import type OAuth2Server from '@node-oauth/oauth2-server';
 import type { Request } from 'express';
 
 /** Upper bound for a request body we parse ourselves. */

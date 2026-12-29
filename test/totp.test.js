@@ -265,6 +265,26 @@ describe('two-factor authentication (TOTP)', function () {
             assert.strictEqual(res.status, 401);
         });
 
+        it('refuses the login if it cannot read whether the user has a second factor', async () => {
+            await enable('bob');
+            const read = adapter.getForeignObjectAsync;
+            adapter.getForeignObjectAsync = () => Promise.reject(new Error('DB closed'));
+
+            // more attempts than the brute force protection allows: they are no failed attempts
+            for (let i = 0; i < 6; i++) {
+                const answer = await login('bob', PASSWORDS.bob);
+                assert.strictEqual(answer.status, 400);
+                assert.strictEqual(answer.body.access_token, undefined);
+            }
+            const credentials = Buffer.from(`bob:${PASSWORDS.bob}`).toString('base64');
+            const basic = await fetch(`${app.base}/protected`, { headers: { authorization: `Basic ${credentials}` } });
+            assert.strictEqual(basic.status, 401);
+            assert.ok(adapter.logged.some(([level, text]) => level === 'error' && text.includes('DB closed')));
+
+            adapter.getForeignObjectAsync = read;
+            assert.strictEqual((await login('bob', PASSWORDS.bob, '')).body.error, 'otp_required');
+        });
+
         it('blocks guessing of codes even with the right password', async () => {
             const { secret } = await enable('bob');
             for (let i = 0; i < 5; i++) {
