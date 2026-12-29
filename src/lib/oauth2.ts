@@ -1,7 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
 
 import type { Request, Response, Express, NextFunction } from 'express';
-import OAuth2Server, { Request as OAuthRequest, Response as OAuthResponse, type Token } from 'oauth2-server';
+import OAuth2Server, {
+    Request as OAuthRequest,
+    Response as OAuthResponse,
+    type Token,
+} from '@node-oauth/oauth2-server';
 import { verify, type JwtHeader, type SigningKeyCallback, type JwtPayload } from 'jsonwebtoken';
 import { JwksClient } from 'jwks-rsa';
 
@@ -877,6 +881,12 @@ export function createOAuth2Server(
             }
         }
 
+        // The tokens of ioBroker do not depend on a scope. `oauth2-server` would refuse to renew a token if the
+        // client repeats the scope, as many OAuth2 clients do.
+        if (req.body) {
+            delete req.body.scope;
+        }
+
         const request = new OAuthRequest(req);
 
         const response = new OAuthResponse(res);
@@ -905,7 +915,8 @@ export function createOAuth2Server(
                 res.json(oauthTokenToResponse(token));
             })
             .catch((err: any): void => {
-                res.status(err.code || 500).json(err);
+                // `message` is not enumerable, so it would be missing in the JSON
+                res.status(err.code || 500).json({ ...err, message: err.message });
             });
     }
 

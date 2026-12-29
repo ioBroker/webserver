@@ -199,10 +199,15 @@ export class SecondFactor {
         this.adapter = adapter;
     }
 
+    /** Read the user. Rejects if the database does not answer */
+    private async readUserObject(user: string): Promise<ioBroker.UserObject | null> {
+        const obj = await this.adapter.getForeignObjectAsync(`system.user.${shortUserName(user)}`);
+        return obj?.type === 'user' ? obj : null;
+    }
+
     private async getUserObject(user: string): Promise<ioBroker.UserObject | null> {
         try {
-            const obj = await this.adapter.getForeignObjectAsync(`system.user.${shortUserName(user)}`);
-            return obj?.type === 'user' ? obj : null;
+            return await this.readUserObject(user);
         } catch {
             return null;
         }
@@ -228,21 +233,22 @@ export class SecondFactor {
     }
 
     /**
-     * Whether the user has to give a code at login
+     * Whether the user has to give a code at login. Rejects if the database does not answer: nobody knows then
+     * if a code is required, so the login must be refused.
      *
      * @param user user name or ID
      */
     async isEnabled(user: string): Promise<boolean> {
-        return !!SecondFactor.getStored(await this.getUserObject(user));
+        return !!SecondFactor.getStored(await this.readUserObject(user));
     }
 
     /**
-     * Status for the settings page of the user
+     * Status for the settings page of the user. Rejects if the database does not answer.
      *
      * @param user user name or ID
      */
     async getStatus(user: string): Promise<{ enabled: boolean; backupCodes: number; created?: number }> {
-        const stored = SecondFactor.getStored(await this.getUserObject(user));
+        const stored = SecondFactor.getStored(await this.readUserObject(user));
         return stored
             ? { enabled: true, backupCodes: stored.backupCodes?.length || 0, created: stored.created }
             : { enabled: false, backupCodes: 0 };

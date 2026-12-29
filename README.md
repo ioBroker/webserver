@@ -363,6 +363,11 @@ on https).
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (@GermanBluefox) Replaced `oauth2-server`, which is not maintained anymore, with its successor `@node-oauth/oauth2-server`
+- (@GermanBluefox) A login is refused if the two-factor authentication of the user cannot be checked because the database does not answer
+
 ### 3.6.0 (2026-12-27)
 
 - (@GermanBluefox) Sessions end when the user is disabled or deleted or gets a new password

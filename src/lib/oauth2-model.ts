@@ -4,16 +4,17 @@ import {
     type Falsey,
     type RefreshTokenModel,
     type Token,
-    type PartialToken,
     type User,
     type RefreshToken,
-    type Scope,
-} from 'oauth2-server';
+} from '@node-oauth/oauth2-server';
 
 import type { NextFunction, Request, Response } from 'express';
 
 import { SecondFactor, shortUserName } from './totp';
 import { UserSessionCheck } from './userSession';
+
+/** A new token before it is stored, still without the client and the user */
+type PartialToken = Omit<Token, 'client' | 'user'>;
 
 /** Extra properties bound to a token beyond the user it belongs to. */
 export interface TokenBinding {
@@ -350,7 +351,18 @@ export class OAuth2Model implements RefreshTokenModel {
         }
         const user = shortUserName(result.user || username);
 
-        if (await this.secondFactor.isEnabled(user)) {
+        let secondFactorEnabled: boolean;
+        try {
+            secondFactorEnabled = await this.secondFactor.isEnabled(user);
+        } catch (e) {
+            // Better no login than a login without the second factor. The password was right, so it is no failed attempt
+            this.adapter.log.error(
+                `Login of "${user}" refused, cannot check the two-factor authentication: ${(e as Error).message}`,
+            );
+            return { error: 'invalid' };
+        }
+
+        if (secondFactorEnabled) {
             if (otp === undefined) {
                 this.adapter.log.warn(
                     `The user "${user}" uses two-factor authentication and cannot log in with the password alone (basic authentication or password in the URL)`,
@@ -525,7 +537,7 @@ export class OAuth2Model implements RefreshTokenModel {
         return true;
     };
 
-    verifyScope = (_token: Token, _scope: Scope): Promise<boolean> => {
+    verifyScope = (_token: Token, _scope: string[]): Promise<boolean> => {
         return Promise.resolve(true);
     };
 

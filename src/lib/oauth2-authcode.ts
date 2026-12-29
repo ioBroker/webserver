@@ -138,8 +138,8 @@ function safeEqual(a: string, b: string): boolean {
  * Implements the OAuth2 authorization code flow with PKCE (RFC 7636), dynamic client registration
  * (RFC 7591) and authorization server metadata (RFC 8414) on top of an existing {@link OAuth2Model}.
  *
- * This is deliberately not built on `oauth2-server`: that package (3.x) has no PKCE support, and
- * MCP clients require it. Token issuance still goes through the model, so access and refresh tokens
+ * This is deliberately not built on `@node-oauth/oauth2-server`: PKCE is optional there, and it knows neither the
+ * registration of clients nor the resource a token is valid for. Token issuance still goes through the model, so access and refresh tokens
  * are indistinguishable from those issued by the password grant.
  */
 export class AuthorizationCodeFlow {
