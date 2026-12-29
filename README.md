@@ -363,7 +363,7 @@ on https).
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 3.7.0 (2026-12-29)
 
 - (@GermanBluefox) Replaced `oauth2-server`, which is not maintained anymore, with its successor `@node-oauth/oauth2-server`
 - (@GermanBluefox) A login is refused if the two-factor authentication of the user cannot be checked because the database does not answer
